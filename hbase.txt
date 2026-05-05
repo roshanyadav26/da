@@ -1,0 +1,71 @@
+nano flights.csv
+101,indigo,delhi,mumbai,5000
+102,air_india,pune,delhi,4500
+103,vistara,delhi,bangalore,6200
+104,indigo,pune,agra,8500
+cat flights.csv
+hdfs dfs -mkdir -p /user/hive/flight_data
+hdfs dfs -put -f flights.csv /user/hive/flight_data
+hdfs dfs -ls /user/hive/flight_data
+hive
+CREATE EXTERNAL TABLE flight_ext (
+  flight_id INT,
+  airline STRING,
+  source STRING,
+  destination STRING,
+  price INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE
+LOCATION '/user/hive/flight_data';
+SELECT * FROM flight_ext;
+CREATE TABLE flight_managed AS
+SELECT * FROM flight_ext;
+exit;
+sudo service zookeeper-server start
+sudo service hbase-master restart
+sudo service hbase-regionserver restart
+hbase shell
+create 'flight_hbase', 'info'
+exit
+hive
+CREATE EXTERNAL TABLE hive_hbase_flight (
+  key INT,
+  flight_id INT,
+  airline STRING,
+  source STRING,
+  destination STRING,
+  price INT
+)
+STORED BY 'org.apache.hadoop.hive.hbase.HBaseStorageHandler'
+WITH SERDEPROPERTIES (
+  "hbase.columns.mapping"=":key,info:flight_id,info:airline,info:source,info:destination,info:price"
+)
+TBLPROPERTIES ("hbase.table.name"="flight_hbase");
+INSERT INTO TABLE hive_hbase_flight
+SELECT flight_id, flight_id, airline, source, destination, price
+FROM flight_managed;
+hbase shell
+scan 'flight_hbase'
+CREATE TABLE airline_info (
+  airline STRING,
+  country STRING
+);
+
+INSERT INTO airline_info VALUES
+('indigo','India'),
+('air_india','India'),
+('vistara','India');
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+JOIN airline_info a
+ON f.airline = a.airline;
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+LEFT OUTER JOIN airline_info a
+ON f.airline = a.airline;
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+FULL OUTER JOIN airline_info a
+ON f.airline = a.airline;
