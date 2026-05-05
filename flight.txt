@@ -1,0 +1,68 @@
+flight_id,airline,source,destination,price
+101,Indigo,Delhi,Mumbai,5000
+102,AirIndia,Mumbai,Pune,3000
+103,SpiceJet,Delhi,Bangalore,6000
+104,Indigo,Pune,Delhi,4000
+start-dfs.sh
+start-yarn.sh
+hbase-daemon.sh start master
+hbase-daemon.sh start regionserver
+hive
+CREATE EXTERNAL TABLE flight_ext (
+    flight_id INT,
+    airline STRING,
+    source STRING,
+    destination STRING,
+    price INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE
+LOCATION '/user/hive/flight_data';
+hdfs dfs -put flight_data.csv /user/hive/flight_data
+CREATE TABLE flight_managed AS
+SELECT * FROM flight_ext;
+hbase shell
+create 'flight_hbase', 'info'
+CREATE EXTERNAL TABLE hive_hbase_flight (
+    key INT,
+    flight_id INT,
+    airline STRING,
+    source STRING,
+    destination STRING,
+    price INT
+)
+STORED BY 'org.apache.hadoop.hive.hbase.HBaseStorageHandler'
+WITH SERDEPROPERTIES (
+    "hbase.columns.mapping" = ":key,info:flight_id,info:airline,info:source,info:destination,info:price"
+)
+TBLPROPERTIES ("hbase.table.name" = "flight_hbase");
+INSERT INTO TABLE hive_hbase_flight
+SELECT flight_id, flight_id, airline, source, destination, price
+FROM flight_managed;
+CREATE TABLE airline_info (
+    airline STRING,
+    country STRING
+);
+
+INSERT INTO airline_info VALUES
+('Indigo','India'),
+('AirIndia','India'),
+('SpiceJet','India');
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+INNER JOIN airline_info a
+ON f.airline = a.airline;
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+LEFT OUTER JOIN airline_info a
+ON f.airline = a.airline;
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+RIGHT OUTER JOIN airline_info a
+ON f.airline = a.airline;
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+FULL OUTER JOIN airline_info a
+ON f.airline = a.airline;
+scan 'flight_hbase'
