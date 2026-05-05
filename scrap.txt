@@ -1,0 +1,42 @@
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+url = "https://books.toscrape.com/catalogue/page-1.html"
+res = requests.get(url)
+soup = BeautifulSoup(res.text, 'html.parser')
+
+titles = []
+prices = []
+ratings = []
+availability = []
+
+books = soup.find_all('article', class_='product_pod')
+
+for book in books:
+    # Title
+    title = book.h3.a['title']
+    
+    # Price
+    price = book.find('p', class_='price_color').text
+    
+    # Rating (stored as class)
+    rating = book.find('p', class_='star-rating')['class'][1]
+    
+    # Availability (tag-like info)
+    avail = book.find('p', class_='instock availability').text.strip()
+    
+    titles.append(title)
+    prices.append(price)
+    ratings.append(rating)
+    availability.append(avail)
+
+# Create DataFrame
+df = pd.DataFrame({
+    "Title": titles,
+    "Price": prices,
+    "Rating": ratings,
+    "Availability": availability
+})
+
+print(df)

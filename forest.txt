@@ -1,0 +1,46 @@
+CREATE DATABASE forestdb;
+USE forestdb;
+CREATE TABLE forest_fire (
+    X INT,
+    Y INT,
+    month STRING,
+    day STRING,
+    FFMC FLOAT,
+    DMC FLOAT,
+    DC FLOAT,
+    ISI FLOAT,
+    temp FLOAT,
+    RH INT,
+    wind FLOAT,
+    rain FLOAT,
+    area FLOAT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE;
+hadoop fs -put forestfires.csv /user/cloudera/
+LOAD DATA INPATH '/user/cloudera/forestfires.csv'
+INTO TABLE forest_fire;
+SELECT * FROM forest_fire LIMIT 10;
+SELECT COUNT(*) FROM forest_fire;
+SELECT AVG(temp) FROM forest_fire;
+SELECT month, AVG(area)
+FROM forest_fire
+GROUP BY month;
+SELECT month, MAX(temp)
+FROM forest_fire
+GROUP BY month;
+SELECT *
+FROM forest_fire
+WHERE temp > 30 AND wind > 5;
+SELECT *
+FROM forest_fire
+ORDER BY area DESC;
+SELECT *
+FROM forest_fire
+WHERE area < 1;
+SELECT month, COUNT(*)
+FROM forest_fire
+GROUP BY month;
+SELECT temp, area
+FROM forest_fire;

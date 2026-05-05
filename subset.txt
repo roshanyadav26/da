@@ -1,0 +1,25 @@
+import pandas as pd
+
+data = pd.read_csv("facebook.csv")
+data.head()
+subset1 = data[['Type', 'Category', 'Total Interactions']]
+print(subset1.head())
+subsetA = data[['Type', 'Total Interactions']]
+subsetB = data[['Type', 'Category']]
+
+merged = pd.merge(subsetA, subsetB, on='Type')
+print(merged.head())
+
+sorted_data = data.sort_values(by='Total Interactions', ascending=False)
+print(sorted_data.head())
+
+transposed = data.head().T
+print(transposed)
+print(data.shape)
+melted = pd.melt(
+    data,
+    id_vars=['Type'],
+    value_vars=['like', 'share', 'comment']
+)
+
+print(melted.head())

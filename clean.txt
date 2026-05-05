@@ -1,0 +1,64 @@
+import pandas as pd
+import numpy as np
+
+air = pd.read_csv("airquality.csv")
+heart = pd.read_csv("heart.csv")
+
+air.head()
+heart.head()
+
+air.info()
+heart.info()
+
+air.describe()
+heart.describe()
+
+air.isnull().sum()
+heart.isnull().sum()
+air.fillna(air.mean(numeric_only=True), inplace=True)
+heart.fillna(heart.mean(numeric_only=True), inplace=True)
+air.drop_duplicates(inplace=True)
+heart.drop_duplicates(inplace=True)
+
+air.reset_index(drop=True, inplace=True)
+heart.reset_index(drop=True, inplace=True)
+
+merged = pd.concat([air, heart], axis=1)
+merged.head()
+
+from sklearn.preprocessing import MinMaxScaler
+
+scaler = MinMaxScaler()
+
+num_cols = merged.select_dtypes(include=np.number).columns
+merged[num_cols] = scaler.fit_transform(merged[num_cols])
+
+if 'age' in merged.columns:
+    merged = merged[merged['age'] > 0]
+merged = merged[(merged.select_dtypes(include=np.number) < 10).all(axis=1)]
+merged = merged.apply(pd.to_numeric, errors='ignore')
+
+print(merged.columns)
+target = merged.columns[-1]
+from sklearn.model_selection import train_test_split
+
+X = merged.drop(target, axis=1)
+y = merged[target]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
+from sklearn.linear_model import LogisticRegression
+
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+from sklearn.metrics import accuracy_score
+
+y_pred = model.predict(X_test)
+
+print("Accuracy:", accuracy_score(y_test, y_pred))
+import matplotlib.pyplot as plt
+
+plt.scatter(y_test, y_pred)
+plt.title("Prediction vs Actual")
+plt.xlabel("Actual")
+plt.ylabel("Predicted")
+plt.show()
