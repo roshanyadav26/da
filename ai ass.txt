@@ -1,0 +1,255 @@
+import itertools
+
+graph = {
+    'A': {'B': 10, 'C': 15, 'D': 20},
+    'B': {'A': 10, 'C': 35, 'D': 25},
+    'C': {'A': 15, 'B': 35, 'D': 30},
+    'D': {'A': 20, 'B': 25, 'C': 30}
+}
+
+cities = list(graph.keys())
+start = 'A'
+
+min_path = None
+min_cost = float('inf')
+
+for perm in itertools.permutations(cities[1:]):
+    path = [start] + list(perm) + [start]
+    cost = 0
+
+    for i in range(len(path)-1):
+        cost += graph[path[i]][path[i+1]]
+
+    print("Path:", path, "Cost:", cost)
+
+    if cost < min_cost:
+        min_cost = cost
+        min_path = path
+
+print("\nOptimal Path:", min_path)
+print("Minimum Cost:", min_cost)
+
+
+import random
+
+N = 4
+
+def print_board(board):
+    for i in range(N):
+        row = ""
+        for j in range(N):
+            if board[i] == j:
+                row += "Q "
+            else:
+                row += ". "
+        print(row)
+    print()
+
+def conflicts(board):
+    count = 0
+    for i in range(N):
+        for j in range(i + 1, N):
+            if board[i] == board[j] or abs(board[i] - board[j]) == abs(i - j):
+                count += 1
+    return count
+
+board = [random.randint(0, N - 1) for _ in range(N)]
+
+while conflicts(board) != 0:
+    for row in range(N):
+        min_conflict = conflicts(board)
+        best_col = board[row]
+
+        for col in range(N):
+            temp = board[:]
+            temp[row] = col
+            if conflicts(temp) < min_conflict:
+                min_conflict = conflicts(temp)
+                best_col = col
+
+        board[row] = best_col
+
+print("Solution Found:")
+print_board(board)
+
+from collections import deque
+
+def water_jug_problem(x, y, target):
+    visited = set()
+    queue = deque([(0, 0)])
+
+    while queue:
+        a, b = queue.popleft()
+
+        if (a, b) in visited:
+            continue
+
+        visited.add((a, b))
+
+        print(a, b)
+
+        if a == target or b == target:
+            print("Target achieved")
+            return
+
+        queue.append((x, b))
+        queue.append((a, y))
+        queue.append((0, b))
+        queue.append((a, 0))
+
+        transfer = min(a, y - b)
+        queue.append((a - transfer, b + transfer))
+
+        transfer = min(b, x - a)
+        queue.append((a + transfer, b - transfer))
+
+water_jug_problem(4, 3, 2)
+
+def tower_of_hanoi(n, source, auxiliary, destination):
+    if n == 1:
+        print("Move disk 1 from", source, "to", destination)
+        return
+
+    tower_of_hanoi(n-1, source, destination, auxiliary)
+
+    print("Move disk", n, "from", source, "to", destination)
+
+    tower_of_hanoi(n-1, auxiliary, source, destination)
+
+n = 3
+tower_of_hanoi(n, 'A', 'B', 'C')
+
+
+import nltk
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+from collections import Counter
+
+nltk.download('punkt')
+nltk.download('stopwords')
+nltk.download('averaged_perceptron_tagger')
+
+text = "Artificial Intelligence is the simulation of human intelligence by machines."
+
+# Tokenization
+tokens = word_tokenize(text)
+print("Tokens:", tokens)
+
+# Word Frequency
+freq = Counter(tokens)
+print("\nWord Frequency:")
+print(freq)
+
+# Remove Stop Words
+stop_words = set(stopwords.words('english'))
+filtered = [word for word in tokens if word.lower() not in stop_words]
+
+print("\nAfter Removing Stop Words:")
+print(filtered)
+
+# POS Tagging
+pos_tags = nltk.pos_tag(filtered)
+
+print("\nPOS Tags:")
+print(pos_tags)
+
+import math
+
+board = [' ' for _ in range(9)]
+
+def print_board():
+    for i in range(0, 9, 3):
+        print(board[i], "|", board[i+1], "|", board[i+2])
+        if i < 6:
+            print("--+---+--")
+
+def check_winner(player):
+    win_conditions = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+    ]
+
+    for condition in win_conditions:
+        if all(board[i] == player for i in condition):
+            return True
+    return False
+
+def is_draw():
+    return ' ' not in board
+
+def minimax(is_maximizing):
+    if check_winner('O'):
+        return 1
+    if check_winner('X'):
+        return -1
+    if is_draw():
+        return 0
+
+    if is_maximizing:
+        best_score = -math.inf
+        for i in range(9):
+            if board[i] == ' ':
+                board[i] = 'O'
+                score = minimax(False)
+                board[i] = ' '
+                best_score = max(score, best_score)
+        return best_score
+    else:
+        best_score = math.inf
+        for i in range(9):
+            if board[i] == ' ':
+                board[i] = 'X'
+                score = minimax(True)
+                board[i] = ' '
+                best_score = min(score, best_score)
+        return best_score
+
+def ai_move():
+    best_score = -math.inf
+    move = -1
+
+    for i in range(9):
+        if board[i] == ' ':
+            board[i] = 'O'
+            score = minimax(False)
+            board[i] = ' '
+
+            if score > best_score:
+                best_score = score
+                move = i
+
+    board[move] = 'O'
+
+while True:
+    print_board()
+
+    user_move = int(input("Enter position (1-9): ")) - 1
+
+    if board[user_move] == ' ':
+        board[user_move] = 'X'
+    else:
+        print("Position already taken!")
+        continue
+
+    if check_winner('X'):
+        print_board()
+        print("You Win!")
+        break
+
+    if is_draw():
+        print_board()
+        print("Draw!")
+        break
+
+    ai_move()
+
+    if check_winner('O'):
+        print_board()
+        print("AI Wins!")
+        break
+
+    if is_draw():
+        print_board()
+        print("Draw!")
+        break
